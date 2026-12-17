@@ -1,0 +1,26 @@
+{
+  "name": "tsl-react",
+  "version": "1.0.0",
+  "description": "React-kurssi",
+  "main": "index.js",
+  "scripts": {
+    "start": "node dist/server.js",
+    "dev": "gulp dev",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "type": "module",
+  "author": "TSL",
+  "license": "ISC",
+  "devDependencies": {
+    "@babel/preset-typescript": "^8.1.5",
+    "@types/express": "^5.0.6",
+    "babel": "^5.8.38",
+    "gulp": "^5.0.1",
+    "gulp-babel": "^8.1.0",
+    "marked": "^18.4.1"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
