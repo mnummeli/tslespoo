@@ -2,7 +2,7 @@
 
 import { rm } from "node:fs/promises";
 import { Transform } from "node:stream";
-import { src, dest, watch } from "gulp";
+import { src, dest, watch, series, parallel } from "gulp";
 import { marked } from "marked";
 import babel from "gulp-babel";
 
@@ -26,6 +26,11 @@ function readme() {
   return src("README.md").pipe(transformMarkdownToHtml).pipe(dest("."));
 }
 
+function assets() {
+  console.log("Copying assets ...");
+  return src("src/public/{w3.css,favicon.ico}").pipe(dest("dist/public"));
+}
+
 function server() {
   console.log("Building server ...");
   return src("src/server.ts")
@@ -42,3 +47,4 @@ function dev() {
 }
 
 export { clean, readme, server, dev };
+export default series(clean, parallel(readme, server, assets));
