@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { Transform } from "node:stream";
 import { src, dest, watch, series, parallel } from "gulp";
 import { marked } from "marked";
+import * as sass from "sass";
 import babel from "gulp-babel";
 
 const transformMarkdownToHtml = new Transform({
@@ -16,9 +17,22 @@ const transformMarkdownToHtml = new Transform({
   },
 });
 
+const transformSassToCss = new Transform({
+  objectMode: true,
+  transform(file, encoding, callback) {
+    const css = sass.compileString(file.contents.toString()).css;
+    file.contents = Buffer.from(css);
+    file.path = file.path.replace(/\.scss$/, ".css");
+    callback(null, file);
+  },
+});
+
 function clean() {
   console.log("Cleaning files ...");
-  return rm("README.html", { force: true });
+  return Promise.all([
+    rm("README.html", { force: true }),
+    rm("dist", { recursive: true, force: true }),
+  ]);
 }
 
 function readme() {
@@ -29,6 +43,18 @@ function readme() {
 function assets() {
   console.log("Copying assets ...");
   return src("src/public/{w3.css,favicon.ico}").pipe(dest("dist/public"));
+}
+
+function indexpage() {
+  console.log("Copying index page asset ...");
+  return src("src/views/index.ejs").pipe(dest("dist/views"));
+}
+
+function scss() {
+  console.log("Building app.css ...");
+  return src("src/public/app.scss")
+    .pipe(transformSassToCss)
+    .pipe(dest("dist/public"));
 }
 
 function server() {
@@ -46,5 +72,5 @@ function dev() {
   watch("README.md", readme);
 }
 
-export { clean, readme, server, dev };
-export default series(clean, parallel(readme, server, assets));
+export { clean, readme, server, dev, scss };
+export default series(clean, parallel(readme, server, assets, indexpage, scss));

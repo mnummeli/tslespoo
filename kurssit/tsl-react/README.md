@@ -175,3 +175,107 @@ function server() {
 
 export { clean, readme, server, dev };
 ```
+
+## `w3.css`, `sass` ja indeksisivu
+
+Tässä kohden on suunniteltava, millainen `dist`-hakemistoon käännetyn palvelinarkkitehtuurin pohja tulee olemaan. Otetaan tässä tapauksessa pohjaksi seuraavat oletukset:
+
+- Käytetään valmista `w3.css`-tyylikirjastoa, se on vastaavanlainen kuin Bootstrap, mutta kevyempi ja saatavissa täysin avoimella lisenssillä
+- Tehdään oma tyylitiedosto `sass`:illa, joka siis on `css`:n laajennus. Se on käännettävä `css`:ksi
+- Käytetään indeksisivuna `index.ejs`-tiedostoa. Se on muuten samantapaista kuin HTML, mutta sisältää mahdollisuuden liittää mukaan dynaamisia JavaScript-rakenteita. Tätä ratkaisua käytetään, koska haluamme, että indeksisivulle päädytään aina, jos `public`-hakemistossa ei ole haetun nimistä tiedostoa tai mikään `server.js`-palvelimella oleva REST-rajapinta ei vastaa haetun polun nimeä.
+- Haetaan sivun logoksi Työväen Sivistysliiton logo tiedostoon `favicon.ico`
+
+Käytännössä halutaan seuraavanlainen muunnos:
+
+```text
+src/
+├── public
+│   ├── app.scss
+│   ├── favicon.ico
+│   └── w3.css
+├── server.ts
+└── views
+    └── index.ejs
+
+=>
+
+dist/
+├── public
+│   ├── app.css
+│   ├── favicon.ico
+│   └── w3.css
+├── server.js
+└── views
+    └── index.ejs
+```
+
+TSL:n logo `favicon.ico` ja ulkoinen CSS-kirjasto `w3.css` tulee siirtää sellaisenaan, samoin kuin `index.ejs`. Näitä varten tehdään `Gulpfile.js`:ään 2 uutta tehtävää:
+
+```javascript
+function assets() {
+  console.log("Copying assets ...");
+  return src("src/public/{w3.css,favicon.ico}").pipe(dest("dist/public"));
+}
+
+function indexpage() {
+  console.log("Copying index page asset ...");
+  return src("src/views/index.ejs").pipe(dest("dist/views"));
+}
+```
+
+Jäljellä tässä kohdassa on enää `.scss`-tiedoston muuntaminen `css`-muotoon, mikä tapahtuu `sass`-ohjelmalla, tiedostojen `app.scss` ja `index.ejs`-tiedostojen alustavan sisällön kirjoittaminen ja palvelimen muuttaminen niin, että se osaa tarjoilla nämä tiedostot oikein.  Ensinmainittua varten asennetaan `sass`:
+
+```bash
+npm install --save-dev sass
+```
+
+`Gulpfile.js`:ään seuraavat täydennykset:
+
+```javascript
+const transformSassToCss = new Transform({
+  objectMode: true,
+  transform(file, encoding, callback) {
+    const css = sass.compileString(file.contents.toString()).css;
+    file.contents = Buffer.from(css);
+    file.path = file.path.replace(/\.scss$/, ".css");
+    callback(null, file);
+  },
+});
+
+function scss() {
+  console.log("Building app.css ...");
+  return src("src/public/app.scss")
+    .pipe(transformSassToCss)
+    .pipe(dest("dist/public"));
+}
+```
+
+`app.scss`:n esimerkkisisältö:
+
+```scss
+$font-stack: Helvetica, sans-serif;
+$primary-color: #333;
+
+body {
+  font: 100% $font-stack;
+  color: $primary-color;
+}
+```
+
+`index.ejs`:n esimerkkisisältö:
+
+```html
+<!DOCTYPE html>
+<html lang="fi">
+  <head>
+    <meta charset="UTF-8">
+    <title><%= title %></title>
+    <link rel="stylesheet" href="/public/w3.css">
+    <link rel="stylesheet" href="/public/app.css">
+    <script src="/public/app.js" defer></script>
+  </head>
+  <body>
+    <div id="content"></div>
+  </body>
+</html>
+```

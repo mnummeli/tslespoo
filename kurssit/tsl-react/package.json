@@ -18,7 +18,8 @@
     "babel": "^5.8.38",
     "gulp": "^5.0.1",
     "gulp-babel": "^8.1.0",
-    "marked": "^18.4.1"
+    "marked": "^18.4.1",
+    "sass": "^1.109.0"
   },
   "dependencies": {
     "express": "^5.3.0"
